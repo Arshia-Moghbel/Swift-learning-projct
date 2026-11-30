@@ -2,18 +2,18 @@
 
 A collection of beginner-friendly iOS projects built with **Swift** and **UIKit** while learning iOS application development.
 
-This repository contains small practice projects created to explore the fundamentals of Swift, Xcode, UIKit, and building iOS applications.
+This repository contains four independent practice apps created to explore Swift, Xcode, UIKit, storyboards, timers, local notifications, and audio playback.
 
 ## Projects
 
 | Project | Description |
 |---|---|
-| Dice | A simple dice-rolling app with randomized dice images and sound playback |
-| 8Ball | A practice project for building a Magic 8 Ball-style application |
-| EggTimer | An egg timer practice project |
-| Xylophone | A musical keyboard practice project |
+| Dice | Rolls three dice with randomized images and a bundled roll sound. The “More modes” screen is intentionally a placeholder. |
+| 8Ball | Shows a randomized Magic 8 Ball response image. |
+| EggTimer | Runs soft, medium, or hard egg timers with circular progress, an alarm, and a local completion notification. |
+| Xylophone | Plays notes C through B from bundled WAV files. |
 
-> **Note:** This repository is a work in progress. Some projects are incomplete learning exercises and may not yet implement all their intended functionality.
+> These are learning projects, not production applications. They are separate Xcode projects rather than targets in one workspace.
 
 ## Technologies
 
@@ -28,12 +28,18 @@ This repository contains small practice projects created to explore the fundamen
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/Arshia-Moghbel/Swift-Learning-Projects.git
+   git clone https://github.com/Arshia-Moghbel/Swift-learning-projct.git
    ```
 
-2. Open the desired `.xcodeproj` file in Xcode.
+2. Open one of these projects in Xcode:
+   - `8Ball/Magic 8 Ball.xcodeproj`
+   - `Dice/Dice.xcodeproj`
+   - `EggTimer/EggTimer.xcodeproj`
+   - `Xylphone/Xylophone.xcodeproj`
 3. Select an available iOS Simulator or connected device.
 4. Build and run the project.
+
+EggTimer asks for notification permission on first launch so it can alert you when a timer completes in the background.
 
 ## Purpose
 

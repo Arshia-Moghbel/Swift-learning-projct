@@ -1,41 +1,38 @@
 import UIKit
 import AVFoundation
 
-var player: AVAudioPlayer!
+final class ViewController: UIViewController {
 
-class ViewController: UIViewController {
+    @IBOutlet private weak var firstDiceImageView: UIImageView!
+    @IBOutlet private weak var secondDiceImageView: UIImageView!
+    @IBOutlet private weak var thirdDiceImageView: UIImageView!
 
-    @IBOutlet weak var image2: UIImageView!
-    @IBOutlet weak var image3: UIImageView!
-    @IBOutlet weak var image4: UIImageView!
+    private let diceImages = (1...6).compactMap { UIImage(named: "dice \($0)") }
+    private var audioPlayer: AVAudioPlayer?
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
+    @IBAction private func rollDice(_ sender: UIButton) {
+        guard !diceImages.isEmpty else { return }
+
+        firstDiceImageView.image = diceImages.randomElement()
+        secondDiceImageView.image = diceImages.randomElement()
+        thirdDiceImageView.image = diceImages.randomElement()
+
+        playRollSound()
     }
 
-    @IBAction func button(_ sender: UIButton) {
-        playSound()
-
+    private func playRollSound() {
         guard let url = Bundle.main.url(forResource: "Dice Sound", withExtension: "m4a") else {
             return
         }
 
         do {
-            player = try AVAudioPlayer(contentsOf: url)
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.prepareToPlay()
             player.play()
+            audioPlayer = player
         } catch {
-            print("Error loading audio file: \(error)")
+            assertionFailure("Could not load the bundled dice sound: \(error)")
         }
-
-        let images = [#imageLiteral(resourceName: "dice 1"), #imageLiteral(resourceName: "dice 2"), #imageLiteral(resourceName: "dice 3"), #imageLiteral(resourceName: "dice 4"), #imageLiteral(resourceName: "dice 5"), #imageLiteral(resourceName: "dice 6")]
-
-        image2.image = images.randomElement()
-        image3.image = images.randomElement()
-        image4.image = images.randomElement()
-    }
-
-    func playSound() {
-        // این تابع همچنان باقی مانده است، زیرا خطای Optional در این تابع ایجاد نمی‌شود.
     }
 }
 

@@ -3,234 +3,360 @@
 //  EggTimer
 //
 
-import UIKit
 import AVFoundation
+import UIKit
 import UserNotifications
 
 final class ViewController: UIViewController {
 
-    // MARK: - Outlets
-
-    @IBOutlet weak var circularProgressView: CircularProgressView!
-    @IBOutlet weak var timerLabel: UILabel!
-    @IBOutlet weak var statusLabel: UILabel!
-    @IBOutlet weak var resetButton: UIButton!
-
-    // MARK: - Constants
+    @IBOutlet private weak var circularProgressView: CircularProgressView!
+    @IBOutlet private weak var timerLabel: UILabel!
+    @IBOutlet private weak var statusLabel: UILabel!
+    @IBOutlet private weak var pauseButton: UIButton!
+    @IBOutlet private weak var resetButton: UIButton!
 
     private enum Hardness: String {
         case soft = "Soft"
         case medium = "Medium"
         case hard = "Hard"
 
-        /// Cooking time in seconds.
-        var duration: Int {
+        var duration: TimeInterval {
             switch self {
-            case .soft:   return 180   // 3 min
-            case .medium: return 300   // 5 min
-            case .hard:   return 480   // 8 min
+            case .soft: return 3 * 60
+            case .medium: return 5 * 60
+            case .hard: return 8 * 60
             }
         }
     }
 
+    private enum TimerState {
+        case idle
+        case running
+        case paused
+        case finished
+    }
+
+    private enum StorageKey {
+        static let endDate = "eggtimer.endDate"
+        static let totalDuration = "eggtimer.totalDuration"
+        static let pausedRemaining = "eggtimer.pausedRemaining"
+        static let eggLabel = "eggtimer.eggLabel"
+    }
+
     private static let notificationID = "eggtimer.finished"
 
-    // MARK: - Properties
-
-    private var countdownTimer: Timer?
+    private var displayTimer: Timer?
     private var audioPlayer: AVAudioPlayer?
-
-    /// Total length of the current run (seconds). 0 when idle.
-    private var totalTime: TimeInterval = 0
-    /// Wall-clock moment the egg is done. Using a date (instead of decrementing
-    /// a counter) keeps the timer accurate after the app was in the background.
+    private var state: TimerState = .idle
+    private var totalDuration: TimeInterval = 0
     private var endDate: Date?
-    private var lastShownSeconds: Int = -1
-
-    private var isRunning: Bool { endDate != nil }
-
-    // MARK: - Lifecycle
+    private var pausedRemaining: TimeInterval = 0
+    private var eggLabel = ""
+    private var lastDisplayedSecond: Int?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-
-        timerLabel.font = .monospacedDigitSystemFont(ofSize: 38, weight: .regular)
-        timerLabel.accessibilityTraits = .updatesFrequently
-        statusLabel.accessibilityTraits = .updatesFrequently
-
+        configureAppearance()
         configureAudioSession()
         prepareAlarmPlayer()
         requestNotificationPermission()
+        registerForLifecycleNotifications()
+        restoreTimerIfNeeded()
+    }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+        displayTimer?.invalidate()
+    }
+
+    @IBAction private func hardnessSelected(_ sender: UIButton) {
+        guard let title = sender.currentTitle, let hardness = Hardness(rawValue: title) else { return }
+        startTimer(duration: hardness.duration, label: title)
+    }
+
+    @IBAction private func pauseTapped(_ sender: UIButton) {
+        switch state {
+        case .running:
+            pauseTimer()
+        case .paused:
+            resumeTimer()
+        case .idle, .finished:
+            break
+        }
+    }
+
+    @IBAction private func resetTapped(_ sender: UIButton) {
+        resetTimer()
+    }
+
+    private func configureAppearance() {
+        timerLabel.font = .monospacedDigitSystemFont(ofSize: 42, weight: .semibold)
+        timerLabel.accessibilityTraits = .updatesFrequently
+        statusLabel.accessibilityTraits = .updatesFrequently
+        statusLabel.numberOfLines = 2
+
+        circularProgressView.lineWidth = 15
+        circularProgressView.trackColor = UIColor.systemOrange.withAlphaComponent(0.14)
+        circularProgressView.gradientColors = [.systemOrange, .systemPink]
+
+        [pauseButton, resetButton].forEach { button in
+            button?.layer.cornerRadius = 12
+            button?.layer.cornerCurve = .continuous
+        }
+    }
+
+    private func registerForLifecycleNotifications() {
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(appDidBecomeActive),
             name: UIApplication.didBecomeActiveNotification,
             object: nil
         )
-
-        resetTimer()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(appDidEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification,
+            object: nil
+        )
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-        countdownTimer?.invalidate()
-    }
-
-    // MARK: - Actions
-
-    @IBAction func hardnessSelected(_ sender: UIButton) {
-        guard
-            let title = sender.currentTitle,
-            let hardness = Hardness(rawValue: title)
-        else { return }
-
-        startTimer(duration: hardness.duration, label: title)
-    }
-
-    @IBAction func resetTapped(_ sender: UIButton) {
-        resetTimer()
-    }
-
-    // MARK: - Start
-
-    private func startTimer(duration: Int, label: String) {
-
+    private func startTimer(duration: TimeInterval, label: String) {
         stopAlarm()
-        countdownTimer?.invalidate()
+        invalidateDisplayTimer()
 
-        totalTime = TimeInterval(duration)
-        endDate = Date().addingTimeInterval(totalTime)
-        lastShownSeconds = -1
+        totalDuration = duration
+        eggLabel = label
+        pausedRemaining = 0
+        endDate = Date().addingTimeInterval(duration)
+        state = .running
+        lastDisplayedSecond = nil
 
-        statusLabel.text = "Cooking \(label.lowercased()) egg..."
-        resetButton.isEnabled = true
-        resetButton.alpha = 1
-
-        circularProgressView.setProgress(1, animated: false)
-        updateDisplay()
-        scheduleFinishNotification(after: totalTime, label: label)
-
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
-            self?.tick()
-        }
-        // .common so the timer keeps firing while the user scrolls / interacts.
-        RunLoop.main.add(timer, forMode: .common)
-        countdownTimer = timer
+        scheduleFinishNotification(after: duration, label: label)
+        persistTimer()
+        updateInterface()
+        startDisplayTimer()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
-    // MARK: - Tick
+    private func pauseTimer() {
+        guard let endDate else { return }
 
-    private func tick() {
-        guard let endDate = endDate else { return }
+        pausedRemaining = max(endDate.timeIntervalSinceNow, 0)
+        self.endDate = nil
+        state = .paused
+        invalidateDisplayTimer()
+        cancelFinishNotification()
+        persistTimer()
+        updateInterface()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
 
-        let remaining = endDate.timeIntervalSinceNow
-
-        if remaining <= 0 {
+    private func resumeTimer() {
+        guard pausedRemaining > 0 else {
             finishTimer()
             return
         }
 
-        updateDisplay()
+        endDate = Date().addingTimeInterval(pausedRemaining)
+        state = .running
+        lastDisplayedSecond = nil
+        scheduleFinishNotification(after: pausedRemaining, label: eggLabel)
+        persistTimer()
+        updateInterface()
+        startDisplayTimer()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
-    // MARK: - Display
+    private func startDisplayTimer() {
+        invalidateDisplayTimer()
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.updateInterface() }
+        RunLoop.main.add(timer, forMode: .common)
+        displayTimer = timer
+    }
 
-    private func updateDisplay() {
-        guard let endDate = endDate, totalTime > 0 else { return }
+    private func invalidateDisplayTimer() {
+        displayTimer?.invalidate()
+        displayTimer = nil
+    }
 
-        let remaining = max(endDate.timeIntervalSinceNow, 0)
-        let secondsLeft = Int(remaining.rounded(.up))
+    private func updateInterface() {
+        let remaining = remainingTime
 
-        // Only touch the label once per second.
-        if secondsLeft != lastShownSeconds {
-            lastShownSeconds = secondsLeft
-            showTime(secondsLeft)
+        if state == .running, remaining <= 0 {
+            finishTimer()
+            return
         }
 
-        circularProgressView.setProgress(
-            CGFloat(remaining / totalTime),
-            animated: false
-        )
+        let shownSeconds = Int(remaining.rounded(.up))
+        if lastDisplayedSecond != shownSeconds {
+            lastDisplayedSecond = shownSeconds
+            timerLabel.text = formattedTime(shownSeconds)
+            timerLabel.accessibilityLabel = accessibilityTime(remaining: shownSeconds)
+        }
+
+        let progress = totalDuration > 0 ? CGFloat(remaining / totalDuration) : 0
+        circularProgressView.setProgress(progress, animated: state == .running)
+
+        switch state {
+        case .idle:
+            statusLabel.text = "Choose your egg"
+            pauseButton.isHidden = true
+            resetButton.isEnabled = false
+            resetButton.alpha = 0.45
+        case .running:
+            statusLabel.text = "Cooking \(eggLabel.lowercased()) egg…"
+            pauseButton.isHidden = false
+            pauseButton.setTitle("Pause", for: .normal)
+            resetButton.isEnabled = true
+            resetButton.alpha = 1
+        case .paused:
+            statusLabel.text = "Paused — \(eggLabel.lowercased()) egg"
+            pauseButton.isHidden = false
+            pauseButton.setTitle("Resume", for: .normal)
+            resetButton.isEnabled = true
+            resetButton.alpha = 1
+        case .finished:
+            statusLabel.text = "Egg is ready!"
+            pauseButton.isHidden = true
+            resetButton.isEnabled = true
+            resetButton.alpha = 1
+        }
     }
 
-    private func showTime(_ seconds: Int) {
-        let text = String(format: "%02d:%02d", seconds / 60, seconds % 60)
-        timerLabel.text = text
-        timerLabel.accessibilityLabel = "\(seconds / 60) minutes \(seconds % 60) seconds remaining"
+    private var remainingTime: TimeInterval {
+        switch state {
+        case .running:
+            guard let endDate else { return 0 }
+            return max(endDate.timeIntervalSinceNow, 0)
+        case .paused:
+            return pausedRemaining
+        case .idle, .finished:
+            return 0
+        }
     }
-
-    // MARK: - Finish
 
     private func finishTimer() {
+        guard state == .running || state == .paused else { return }
 
-        countdownTimer?.invalidate()
-        countdownTimer = nil
+        invalidateDisplayTimer()
         endDate = nil
-        totalTime = 0
+        pausedRemaining = 0
+        totalDuration = 0
+        state = .finished
+        clearPersistedTimer()
+        cancelFinishNotification()
 
-        showTime(0)
-        circularProgressView.setProgress(0, animated: true, duration: 0.3)
-        statusLabel.text = "Egg is ready!"
-
+        lastDisplayedSecond = nil
+        updateInterface()
+        circularProgressView.setProgress(0, animated: true, duration: 0.35)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         playAlarm()
-
-        // Already in the app – the pending notification is no longer needed.
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
     }
-
-    // MARK: - Reset
 
     private func resetTimer() {
-
-        countdownTimer?.invalidate()
-        countdownTimer = nil
+        invalidateDisplayTimer()
         endDate = nil
-        totalTime = 0
-        lastShownSeconds = -1
+        pausedRemaining = 0
+        totalDuration = 0
+        eggLabel = ""
+        state = .idle
+        lastDisplayedSecond = nil
 
         stopAlarm()
-        UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
-
-        showTime(0)
-        statusLabel.text = "Choose your egg"
+        clearPersistedTimer()
+        cancelFinishNotification()
+        updateInterface()
         circularProgressView.setProgress(0, animated: false)
-
-        resetButton.isEnabled = false
-        resetButton.alpha = 0.4
     }
-
-    // MARK: - Foreground handling
 
     @objc private func appDidBecomeActive() {
-        // If the timer expired while the app was suspended, finish right away.
-        if isRunning { tick() }
+        guard state == .running else { return }
+        updateInterface()
+        if state == .running { startDisplayTimer() }
     }
 
-    // MARK: - Alarm sound
+    @objc private func appDidEnterBackground() {
+        if state == .running || state == .paused { persistTimer() }
+    }
+
+    private func restoreTimerIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard
+            let totalDuration = defaults.object(forKey: StorageKey.totalDuration) as? TimeInterval,
+            let eggLabel = defaults.string(forKey: StorageKey.eggLabel)
+        else {
+            resetTimer()
+            return
+        }
+
+        self.totalDuration = totalDuration
+        self.eggLabel = eggLabel
+
+        if let pausedRemaining = defaults.object(forKey: StorageKey.pausedRemaining) as? TimeInterval {
+            self.pausedRemaining = pausedRemaining
+            state = .paused
+            updateInterface()
+            return
+        }
+
+        guard let endDate = defaults.object(forKey: StorageKey.endDate) as? Date else {
+            resetTimer()
+            return
+        }
+
+        self.endDate = endDate
+        state = .running
+        if endDate.timeIntervalSinceNow <= 0 {
+            finishTimer()
+        } else {
+            updateInterface()
+            startDisplayTimer()
+        }
+    }
+
+    private func persistTimer() {
+        let defaults = UserDefaults.standard
+        defaults.set(totalDuration, forKey: StorageKey.totalDuration)
+        defaults.set(eggLabel, forKey: StorageKey.eggLabel)
+
+        switch state {
+        case .running:
+            defaults.set(endDate, forKey: StorageKey.endDate)
+            defaults.removeObject(forKey: StorageKey.pausedRemaining)
+        case .paused:
+            defaults.set(pausedRemaining, forKey: StorageKey.pausedRemaining)
+            defaults.removeObject(forKey: StorageKey.endDate)
+        case .idle, .finished:
+            clearPersistedTimer()
+        }
+    }
+
+    private func clearPersistedTimer() {
+        let defaults = UserDefaults.standard
+        [StorageKey.endDate, StorageKey.totalDuration, StorageKey.pausedRemaining, StorageKey.eggLabel]
+            .forEach(defaults.removeObject(forKey:))
+    }
 
     private func configureAudioSession() {
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
-            print("Audio session error: \(error)")
+            assertionFailure("Could not configure the alarm audio session: \(error)")
         }
     }
 
     private func prepareAlarmPlayer() {
         guard let url = Bundle.main.url(forResource: "alarm_sound", withExtension: "mp3") else {
-            print("alarm_sound.mp3 not found in bundle")
+            assertionFailure("alarm_sound.mp3 is missing from the app bundle")
             return
         }
+
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.prepareToPlay()
         } catch {
-            print("Could not load alarm sound: \(error)")
+            assertionFailure("Could not load the alarm sound: \(error)")
         }
     }
 
@@ -244,18 +370,15 @@ final class ViewController: UIViewController {
         audioPlayer?.currentTime = 0
     }
 
-    // MARK: - Local notification (works when the app is in background)
-
     private func requestNotificationPermission() {
-        UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .sound]) { _, error in
-                if let error = error { print("Notification permission error: \(error)") }
-            }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, error in
+            if let error { print("Notification permission error: \(error)") }
+        }
     }
 
     private func scheduleFinishNotification(after seconds: TimeInterval, label: String) {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+        cancelFinishNotification()
 
         let content = UNMutableNotificationContent()
         content.title = "Egg is ready! 🥚"
@@ -263,9 +386,22 @@ final class ViewController: UIViewController {
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(seconds, 1), repeats: false)
-        let request = UNNotificationRequest(identifier: Self.notificationID, content: content, trigger: trigger)
-        center.add(request) { error in
-            if let error = error { print("Could not schedule notification: \(error)") }
+        center.add(UNNotificationRequest(identifier: Self.notificationID, content: content, trigger: trigger)) { error in
+            if let error { print("Could not schedule timer notification: \(error)") }
         }
+    }
+
+    private func cancelFinishNotification() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+    }
+
+    private func formattedTime(_ seconds: Int) -> String {
+        String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private func accessibilityTime(remaining seconds: Int) -> String {
+        let minutes = seconds / 60
+        let remainingSeconds = seconds % 60
+        return "\(minutes) minutes and \(remainingSeconds) seconds remaining"
     }
 }

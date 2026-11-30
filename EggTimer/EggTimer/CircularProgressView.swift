@@ -2,40 +2,33 @@
 //  CircularProgressView.swift
 //  EggTimer
 //
-//  Created by Arshia Moghbel on 11/17/26.
-//  Copyright © 2026 The App Brewery. All rights reserved.
-//
 
 import UIKit
 
+/// A circular, gradient-backed progress indicator used by the timer.
 final class CircularProgressView: UIView {
 
-    // MARK: - Properties
-
-    /// Current progress in 0...1. Setting it directly never animates.
     private(set) var progress: CGFloat = 0
 
-    var lineWidth: CGFloat = 12 {
+    var lineWidth: CGFloat = 14 {
         didSet {
+            lineWidth = max(lineWidth, 1)
             updateAppearance()
             setNeedsLayout()
         }
-    }
-
-    var progressColor: UIColor = .systemOrange {
-        didSet { updateAppearance() }
     }
 
     var trackColor: UIColor = .systemGray5 {
         didSet { updateAppearance() }
     }
 
-    // MARK: - Layers
+    var gradientColors: [UIColor] = [.systemOrange, .systemPink] {
+        didSet { updateAppearance() }
+    }
 
     private let trackLayer = CAShapeLayer()
     private let progressLayer = CAShapeLayer()
-
-    // MARK: - Initialization
+    private let gradientLayer = CAGradientLayer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -47,63 +40,46 @@ final class CircularProgressView: UIView {
         setupLayers()
     }
 
-    // MARK: - Setup
-
     private func setupLayers() {
-
         backgroundColor = .clear
         isAccessibilityElement = false
 
-        for shape in [trackLayer, progressLayer] {
-            shape.fillColor = UIColor.clear.cgColor
-            shape.lineCap = .round
-            layer.addSublayer(shape)
-        }
+        trackLayer.fillColor = UIColor.clear.cgColor
+        trackLayer.lineCap = .round
+        layer.addSublayer(trackLayer)
 
+        progressLayer.fillColor = UIColor.clear.cgColor
+        progressLayer.lineCap = .round
         progressLayer.strokeEnd = progress
+
+        gradientLayer.startPoint = CGPoint(x: 0, y: 0)
+        gradientLayer.endPoint = CGPoint(x: 1, y: 1)
+        gradientLayer.mask = progressLayer
+        layer.addSublayer(gradientLayer)
 
         updateAppearance()
     }
 
-    // MARK: - Layout
-
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let centerPoint = CGPoint(x: bounds.midX, y: bounds.midY)
         let radius = max(min(bounds.width, bounds.height) / 2 - lineWidth / 2, 0)
-
-        let startAngle = -CGFloat.pi / 2
-        let endAngle = startAngle + 2 * CGFloat.pi
-
         let path = UIBezierPath(
-            arcCenter: centerPoint,
+            arcCenter: CGPoint(x: bounds.midX, y: bounds.midY),
             radius: radius,
-            startAngle: startAngle,
-            endAngle: endAngle,
+            startAngle: -.pi / 2,
+            endAngle: 3 * .pi / 2,
             clockwise: true
         ).cgPath
 
-        // Layout must not trigger implicit animations of the path.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         trackLayer.frame = bounds
-        progressLayer.frame = bounds
         trackLayer.path = path
+        gradientLayer.frame = bounds
+        progressLayer.frame = bounds
         progressLayer.path = path
         CATransaction.commit()
-    }
-
-    // MARK: - Appearance
-
-    private func updateAppearance() {
-        // CGColors are not dynamic, so resolve them for the current trait collection
-        // (keeps Light/Dark mode correct).
-        trackLayer.strokeColor = trackColor.resolvedColor(with: traitCollection).cgColor
-        progressLayer.strokeColor = progressColor.resolvedColor(with: traitCollection).cgColor
-
-        trackLayer.lineWidth = lineWidth
-        progressLayer.lineWidth = lineWidth
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -113,35 +89,32 @@ final class CircularProgressView: UIView {
         }
     }
 
-    // MARK: - Progress
-
-    func setProgress(
-        _ value: CGFloat,
-        animated: Bool = true,
-        duration: CFTimeInterval = 0.5
-    ) {
-
+    func setProgress(_ value: CGFloat, animated: Bool = true, duration: CFTimeInterval = 0.2) {
         let newProgress = min(max(value, 0), 1)
-
-        // Start from what is currently on screen, not from the model value.
         let currentValue = progressLayer.presentation()?.strokeEnd ?? progressLayer.strokeEnd
 
         progressLayer.removeAnimation(forKey: "progressAnimation")
 
         CATransaction.begin()
-        CATransaction.setDisableActions(true)   // we drive the animation explicitly
+        CATransaction.setDisableActions(true)
         progressLayer.strokeEnd = newProgress
         CATransaction.commit()
-
         progress = newProgress
 
-        guard animated, duration > 0 else { return }
+        guard animated, duration > 0, currentValue != newProgress else { return }
 
         let animation = CABasicAnimation(keyPath: "strokeEnd")
         animation.fromValue = currentValue
         animation.toValue = newProgress
         animation.duration = duration
-        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
         progressLayer.add(animation, forKey: "progressAnimation")
+    }
+
+    private func updateAppearance() {
+        trackLayer.strokeColor = trackColor.resolvedColor(with: traitCollection).cgColor
+        trackLayer.lineWidth = lineWidth
+        progressLayer.lineWidth = lineWidth
+        gradientLayer.colors = gradientColors.map { $0.resolvedColor(with: traitCollection).cgColor }
     }
 }

@@ -145,14 +145,33 @@
                                                 <color key="textColor" white="0.33333333329999998" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <nil key="highlightedColor"/>
                                             </label>
-                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="RST-bt-001" userLabel="Reset Button">
-                                                <rect key="frame" x="150" y="199" width="60" height="28"/>
-                                                <fontDescription key="fontDescription" type="system" weight="semibold" pointSize="17"/>
-                                                <state key="normal" title="Reset"/>
-                                                <connections>
-                                                    <action selector="resetTapped:" destination="BYZ-38-t0r" eventType="touchUpInside" id="RST-ac-001"/>
-                                                </connections>
-                                            </button>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="horizontal" distribution="fillEqually" spacing="12" translatesAutoresizingMaskIntoConstraints="NO" id="BTN-st-001" userLabel="Timer Controls">
+                                                <rect key="frame" x="40" y="175" width="281" height="44"/>
+                                                <subviews>
+                                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="PAU-bt-001" userLabel="Pause Button">
+                                                        <rect key="frame" x="0.0" y="0.0" width="134.5" height="44"/>
+                                                        <color key="backgroundColor" systemColor="systemOrangeColor"/>
+                                                        <fontDescription key="fontDescription" type="system" weight="bold" pointSize="16"/>
+                                                        <state key="normal" title="Pause">
+                                                            <color key="titleColor" systemColor="systemBackgroundColor"/>
+                                                        </state>
+                                                        <connections>
+                                                            <action selector="pauseTapped:" destination="BYZ-38-t0r" eventType="touchUpInside" id="PAU-ac-001"/>
+                                                        </connections>
+                                                    </button>
+                                                    <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="RST-bt-001" userLabel="Reset Button">
+                                                        <rect key="frame" x="146.5" y="0.0" width="134.5" height="44"/>
+                                                        <color key="backgroundColor" systemColor="systemGrayColor"/>
+                                                        <fontDescription key="fontDescription" type="system" weight="bold" pointSize="16"/>
+                                                        <state key="normal" title="Reset">
+                                                            <color key="titleColor" systemColor="systemBackgroundColor"/>
+                                                        </state>
+                                                        <connections>
+                                                            <action selector="resetTapped:" destination="BYZ-38-t0r" eventType="touchUpInside" id="RST-ac-001"/>
+                                                        </connections>
+                                                    </button>
+                                                </subviews>
+                                            </stackView>
                                         </subviews>
                                         <constraints>
                                             <constraint firstItem="r8W-AG-nSL" firstAttribute="top" secondItem="nJN-th-c5K" secondAttribute="top" id="tv-001"/>
@@ -162,9 +181,11 @@
                                             <constraint firstItem="C6X-WY-sJ0" firstAttribute="top" secondItem="r8W-AG-nSL" secondAttribute="bottom" constant="8" id="tv-005"/>
                                             <constraint firstItem="C6X-WY-sJ0" firstAttribute="centerX" secondItem="nJN-th-c5K" secondAttribute="centerX" id="tv-006"/>
                                             <constraint firstItem="C6X-WY-sJ0" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="nJN-th-c5K" secondAttribute="leading" id="tv-007"/>
-                                            <constraint firstItem="RST-bt-001" firstAttribute="top" secondItem="C6X-WY-sJ0" secondAttribute="bottom" constant="2" id="tv-008"/>
-                                            <constraint firstItem="RST-bt-001" firstAttribute="centerX" secondItem="nJN-th-c5K" secondAttribute="centerX" id="tv-009"/>
-                                            <constraint firstAttribute="bottom" secondItem="RST-bt-001" secondAttribute="bottom" id="tv-010"/>
+                                            <constraint firstItem="BTN-st-001" firstAttribute="top" secondItem="C6X-WY-sJ0" secondAttribute="bottom" constant="6" id="tv-008"/>
+                                            <constraint firstItem="BTN-st-001" firstAttribute="leading" secondItem="nJN-th-c5K" secondAttribute="leading" constant="40" id="tv-009"/>
+                                            <constraint firstAttribute="trailing" secondItem="BTN-st-001" secondAttribute="trailing" constant="40" id="tv-010"/>
+                                            <constraint firstItem="BTN-st-001" firstAttribute="height" constant="44" id="tv-012"/>
+                                            <constraint firstAttribute="bottom" secondItem="BTN-st-001" secondAttribute="bottom" constant="8" id="tv-015"/>
                                             <constraint firstItem="r8W-AG-nSL" firstAttribute="height" relation="greaterThanOrEqual" constant="60" id="tv-011"/>
                                         </constraints>
                                     </view>
@@ -182,6 +203,7 @@
                     </view>
                     <connections>
                         <outlet property="circularProgressView" destination="r8W-AG-nSL" id="ol-001"/>
+                        <outlet property="pauseButton" destination="PAU-bt-001" id="ol-005"/>
                         <outlet property="resetButton" destination="RST-bt-001" id="ol-002"/>
                         <outlet property="statusLabel" destination="C6X-WY-sJ0" id="ol-003"/>
                         <outlet property="timerLabel" destination="Jmh-Vk-xWC" id="ol-004"/>

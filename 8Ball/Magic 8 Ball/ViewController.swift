@@ -5,16 +5,15 @@
 
 import UIKit
 
-class ViewController: UIViewController {
-    
-    let ballArray = [#imageLiteral(resourceName: "ball1.png"),#imageLiteral(resourceName: "ball2.png"),#imageLiteral(resourceName: "ball3.png"),#imageLiteral(resourceName: "ball4.png"),#imageLiteral(resourceName: "ball5.png")]
+final class ViewController: UIViewController {
 
+    private let ballImages = (1...5).compactMap { UIImage(named: "ball\($0)") }
 
     @IBOutlet weak var imageBallView: UIImageView!
-    
-    @IBAction func askBtn(_ sender: UIButton) {
-        imageBallView.image = ballArray.randomElement()
+
+    @IBAction private func askTapped(_ sender: UIButton) {
+        guard let image = ballImages.randomElement() else { return }
+        imageBallView.image = image
     }
-    
 }
 

@@ -6,7 +6,7 @@
 //
 
 import XCTest
-@testable import dice
+@testable import Dice
 
 final class diceTests: XCTestCase {
 

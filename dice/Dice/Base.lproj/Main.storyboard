@@ -77,26 +77,26 @@
                                         <rect key="frame" x="0.0" y="470.66666666666657" width="393" height="234.33333333333331"/>
                                         <subviews>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" changesSelectionAsPrimaryAction="YES" translatesAutoresizingMaskIntoConstraints="NO" id="NIT-mC-XEl">
-                                                <rect key="frame" x="105.66666666666667" y="8" width="181.66666666666663" height="39"/>
+                                                <rect key="frame" x="137" y="8" width="119.33333333333331" height="39"/>
                                                 <color key="backgroundColor" red="0.0" green="0.53333333329999999" blue="1" alpha="0.37" colorSpace="custom" customColorSpace="sRGB"/>
                                                 <constraints>
                                                     <constraint firstAttribute="height" constant="39" id="U5e-Xi-Qz2"/>
                                                 </constraints>
                                                 <color key="tintColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                                 <state key="normal" title="Button"/>
-                                                <buttonConfiguration key="configuration" style="plain" title="Go to Another Pages"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="More modes"/>
                                                 <connections>
                                                     <segue destination="THu-vF-9qt" kind="show" id="OHr-Lh-nbK"/>
                                                 </connections>
                                             </button>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="PZe-tC-ThI">
-                                                <rect key="frame" x="150.33333333333334" y="124.00000000000001" width="92.333333333333343" height="37.666666666666671"/>
+                                                <rect key="frame" x="118.00000000000001" y="124.00000000000001" width="157.33333333333337" height="37.666666666666671"/>
                                                 <state key="normal" title="Button"/>
-                                                <buttonConfiguration key="configuration" style="filled" title="Rool">
+                                                <buttonConfiguration key="configuration" style="filled" title="Roll Dice">
                                                     <fontDescription key="titleFontDescription" type="boldSystem" pointSize="33"/>
                                                 </buttonConfiguration>
                                                 <connections>
-                                                    <action selector="button:" destination="BYZ-38-t0r" eventType="touchUpInside" id="ODT-FI-btv"/>
+                                                    <action selector="rollDice:" destination="BYZ-38-t0r" eventType="touchUpInside" id="ODT-FI-btv"/>
                                                 </connections>
                                             </button>
                                         </subviews>
@@ -125,9 +125,9 @@
                     </view>
                     <navigationItem key="navigationItem" id="U9w-dh-mfL"/>
                     <connections>
-                        <outlet property="image2" destination="tOf-Jd-VP0" id="OJp-Uf-n9e"/>
-                        <outlet property="image3" destination="12Y-mB-Tjg" id="0Rd-7e-31C"/>
-                        <outlet property="image4" destination="V28-mn-vMs" id="mAv-4t-kqV"/>
+                        <outlet property="firstDiceImageView" destination="tOf-Jd-VP0" id="OJp-Uf-n9e"/>
+                        <outlet property="secondDiceImageView" destination="12Y-mB-Tjg" id="0Rd-7e-31C"/>
+                        <outlet property="thirdDiceImageView" destination="V28-mn-vMs" id="mAv-4t-kqV"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="dkx-z0-nzr" sceneMemberID="firstResponder"/>
@@ -142,25 +142,22 @@
                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Soon" textAlignment="justified" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Vhl-Nm-4ob">
-                                <rect key="frame" x="65.666666666666686" y="354" width="262" height="144"/>
-                                <fontDescription key="fontDescription" type="system" pointSize="120"/>
-                                <color key="textColor" systemColor="secondarySystemGroupedBackgroundColor"/>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" fixedFrame="YES" text="Coming Soon" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="4LQ-H5-Ha9">
+                                <rect key="frame" x="0.0" y="379" width="393" height="94"/>
+                                <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                                <fontDescription key="fontDescription" type="system" pointSize="68"/>
+                                <nil key="textColor"/>
                                 <nil key="highlightedColor"/>
                             </label>
                         </subviews>
                         <viewLayoutGuide key="safeArea" id="Z4B-UW-vsh"/>
                         <color key="backgroundColor" systemColor="systemMintColor"/>
-                        <constraints>
-                            <constraint firstItem="Vhl-Nm-4ob" firstAttribute="centerY" secondItem="jca-04-1KE" secondAttribute="centerY" id="Gyk-EI-pV5"/>
-                            <constraint firstItem="Vhl-Nm-4ob" firstAttribute="centerX" secondItem="jca-04-1KE" secondAttribute="centerX" id="d5Q-x7-k0s"/>
-                        </constraints>
                     </view>
                     <navigationItem key="navigationItem" id="Ibg-Zn-A3D"/>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="s5q-9g-SEx" userLabel="First Responder" customClass="UIResponder" sceneMemberID="firstResponder"/>
             </objects>
-            <point key="canvasLocation" x="1864.1860465116279" y="13.519313304721031"/>
+            <point key="canvasLocation" x="1863.3587786259541" y="13.380281690140846"/>
         </scene>
         <!--Navigation Controller-->
         <scene sceneID="nx9-jL-T5q">
@@ -185,9 +182,6 @@
         <image name="App Icone of Loading Page in App" width="104.33333587646484" height="100"/>
         <image name="Backgrauond of Load Page App" width="57.666667938232422" height="100"/>
         <image name="dice 1" width="47.333332061767578" height="47"/>
-        <systemColor name="secondarySystemGroupedBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
         <systemColor name="systemMintColor">
             <color red="0.0" green="0.7843137255" blue="0.70196078429999997" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </systemColor>
